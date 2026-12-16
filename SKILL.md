@@ -1,167 +1,173 @@
 ---
 name: lead-gen-blog
-description: Research, write and publish SEO blog posts for a lead-generation website (a niche site whose job is to turn searchers into enquiries, e.g. immigration, legal, home services, finance). Finds topics from Reddit, news and official sources, has an independent reviewer rank them, checks Search Console, then writes posts that rank, get cited by AI answers and convert. Also builds the monthly content brief from leads + search data. Use when the user says "write a blog post", "daily blog", "what should I write about", "research topics", "refresh this post", "build the content brief" or "set up the blog skill for <site>".
+description: Research, write and publish SEO blog posts for a lead-generation website (a niche site whose job is to turn searchers into enquiries, e.g. immigration, legal, home services, finance). Finds topics from Reddit, news and official sources, has an independent reviewer rank them, checks Search Console, then writes posts that rank, get cited by AI answers and convert. Also builds the monthly content brief from leads + search data. Use when the user says "write a blog post", "daily blog", "what should I write about", "research topics", "refresh this post", "fix my titles", "here's my Search Console export", "build the content brief" or "set up the blog skill for <site>".
 ---
 
 # Lead-gen blog
 
-A blog on a lead-gen site exists to produce enquiries, not traffic. Every rule below comes
-from running this on a real immigration-help site for a year: posts that name a specific,
-stressful situation convert 2–3× better than broad high-traffic topics, and publishing more
-posts eventually made clicks go *down*. So this skill is selective by design: it writes 0
-posts on a day when nothing good turns up, and prefers fixing an existing page to adding a new one.
+You are writing for a site whose blog exists to produce **enquiries, not traffic**. Two facts
+from the site this was built on drive every rule here:
 
-Two loops:
+- Posts about a **specific, stressful situation** ("approved months ago, still no card")
+  converted 2–3× better than broad high-traffic topics. Broad posts got thousands of
+  impressions and zero leads.
+- Publishing more posts eventually made clicks **fall**. So writing 0 posts is a valid result,
+  and fixing an existing page beats adding a new one.
 
-| Loop | When | Output |
-|---|---|---|
-| **Daily (or a few times a week)** | Steps 0–6 below | 0–3 posts or refreshes, committed |
-| **Monthly** | `references/monthly-analysis.md` | An updated `docs/content-brief.md` |
+Paths below are relative to this skill's folder (usually `~/.claude/skills/lead-gen-blog/`)
+unless they start with `docs/` or `data/`, which are in **the user's site repo**.
 
-The monthly brief steers the daily loop. If there's no brief yet, run the monthly
-analysis first, or start from `references/content-brief-template.md` and fill in what you know.
+---
 
-## Step 0 — Load the site's config (first run: create it)
+## 1. Route the request
 
-Look for `docs/blog-config.md` in the site's repo. If it's missing, ask the user these
-questions in one go and write the file. Don't guess these:
+Work through this table top to bottom and take the first row that matches.
 
-- Site domain, and what counts as a lead (form, quiz, call, booking)
-- Niche, in one sentence, **including what it is NOT** (e.g. "not Golden Visa investors")
-- Target reader: who they are, what situation they're in, how worried they are
-- Topic keywords (8–12), subreddits/forums to watch, official sources for the niche
-  (government sites, gazettes, regulators), and respected industry blogs
-- Author byline, and the allowed blog categories
-- Compliance limits (see "Regulated niches" in `references/writing-rules.md`), e.g. "we are
-  not lawyers, never tell someone whether they qualify"
-- Where posts live in the repo and whether there's a registry/manifest/sitemap script
+| Situation | Do |
+|---|---|
+| `docs/blog-config.md` doesn't exist in the site repo | **Setup** (§2), then continue with what the user asked |
+| User gave a Search Console export / asks what to fix | **Search fixes** (§3) only |
+| "What should I write about?" / research only | **Research** (§4) + **Review** (§5); stop before writing |
+| "Write a post about X" (topic given) | **Write** (§6) + **Publish** (§7). Skip research |
+| "Write today's posts" / "daily blog" / no topic given | §3 if an export is available, then §4 → §5 → §6 → §7 |
+| "Refresh / retitle <page>" | Read the page, apply §6 rules to it, §7 |
+| "Build the content brief" / monthly review | Follow `references/monthly-analysis.md` |
 
-Then read `docs/content-brief.md` if it exists. Treat it as binding: it overrides your
-own instincts about what's worth writing.
+Always read before writing anything: `docs/blog-config.md`, then `docs/content-brief.md` if it
+exists (it is binding and overrides your own topic instincts), then `references/writing-rules.md`.
 
-**Idempotency:** if `git log --since=00:00 -- <blog dir>` shows posts committed today and the
-user didn't ask for more, stop and say so.
+## 2. Setup (first run on a site)
 
-## Step 1 — Check what search already says (5 min)
+1. Look around the repo yourself first: framework, where posts live, an example post, any
+   manifest/sitemap script, the lead form or quiz URL. Don't ask about things you can see.
+2. Ask the user the remaining questions **in one message** (template fields marked `ASK`
+   in `references/blog-config-template.md`). Don't guess niche, audience or compliance limits.
+3. Write `docs/blog-config.md` from the template.
+4. If there's no `docs/content-brief.md`: copy `references/content-brief-template.md` there and
+   fill in what the user told you. Mark unknown sections "No data yet".
 
-Search Console data beats fresh ideas. If the user can give you a GSC export (Performance →
-Export → CSV, last 3 months; the zip has `Queries.csv` and `Pages.csv`), run:
+**Site maturity** (record it in the config; it decides what's optional):
+- **New** (< ~3 months of Search Console data or < ~20 leads): skip §3 and the monthly
+  analysis. Lean on research and the brief the user wrote by hand.
+- **Established**: run everything.
+
+## 3. Search fixes (only if a Search Console export exists)
+
+Needs a GSC export: Performance → last 3 months → Export → CSV (zip with `Queries.csv`, `Pages.csv`).
+If the user has none and the site is established, ask for one once. If they can't provide it,
+skip this section and say so in the report. Never make up search data.
 
 ```bash
-python3 <skill-dir>/scripts/gsc_buckets.py path/to/Queries.csv [path/to/Pages.csv]
+python3 ~/.claude/skills/lead-gen-blog/scripts/gsc_buckets.py Queries.csv Pages.csv
 ```
 
-It prints four buckets. Act on them in this order:
+Act in this order. Each fix counts as one post toward the per-run cap:
+1. **Zero-click in top 10:** the page ranks but its title doesn't contain the query → retitle
+   it (title rule) and add a 40-word direct answer under the H1. Biggest, cheapest win.
+2. **Striking distance (pos 5–20):** expand/refresh the page that ranks; don't write a new one.
+3. **Low CTR:** rewrite title + meta description.
 
-1. **Zero-click at a good position**: queries ranking top 10 with real impressions and ~0
-   clicks. The page ranks but its title doesn't answer the query. **Retitle it** (title rule
-   in `writing-rules.md`) and put a 40-word direct answer under the H1. This is the cheapest
-   win there is; one retitle on the reference site was worth ~200 clicks/month.
-2. **Striking distance** (position 5–20): expand/refresh the page that already ranks, don't write
-   a new one.
-3. **Low CTR**: same fix as 1, for smaller queries.
-4. **Rising queries with no dedicated page**: net-new post candidates.
+To find which page owns a query you need the user (GSC → filter by query → Pages tab), or
+search `site:<domain> <query>`. Record each retitle with its before-position in the log (§8).
 
-No export? Skip this step and say so in the summary; don't make up search data.
+## 4. Research (sources from the last 7 days)
 
-## Step 2 — Research raw sources (last 7 days, last 48h for news)
+Queries are in `references/research-sources.md`; keywords, subreddits and official sources
+come from the config. Collect into one list: title, URL, source type, date, snippet,
+engagement if known.
 
-See `references/research-sources.md` for exact queries. In short:
+- Reddit/forums **via WebSearch only** (`site:reddit.com/r/<sub> …`). Don't WebFetch reddit.com; it blocks bots.
+- News from the last 48h, official sources, professional blogs.
+- List existing post slugs + titles from the repo (or ask for a sitemap URL on non-repo sites).
 
-- **Reddit/forums** via WebSearch (`site:reddit.com/r/<sub> <keywords>`). Don't WebFetch
-  reddit.com; it blocks bots. Use the search snippet.
-- **News**: WebSearch keywords + niche, last 2 days.
-- **Official sources**: government gazette, the agency's own news page, parliament/regulator.
-  These come out before the press and beat it for accuracy.
-- **Industry/professional blogs** for interpretation.
-- **Existing posts**: list the blog dir + manifest so duplicates get caught.
+If nothing on-niche turns up, go to §5 anyway with an empty list; it will return FALLBACK.
 
-## Step 3 — Independent editorial review (delegate it)
+## 5. Independent review (use a subagent)
 
-Spawn a **general-purpose subagent** with the raw source list, the existing slugs, the config
-and the brief. Brief it as a strict editor: false positives waste publishing slots. You
-gathered the sources, so a fresh reader judges them better than you do. It scores each
-source on audience fit, credibility/engagement, topical fit and duplication, and returns:
+Spawn a general-purpose subagent. You gathered the sources, so you're biased toward them; a
+fresh reader judges them better. Give it the source list, existing slugs/titles, the config
+and the brief, and this brief:
+
+> You are a strict editor for <site>, whose readers are <audience>. Publishing slots are
+> scarce; false positives are worse than misses. For each source judge: audience fit, source
+> credibility/engagement, topical fit, and duplication with existing posts (by intent, not
+> just slug). Rank evergreen, situation-specific angles above news rewrites ~3:1; a news item
+> earns a slot only if it's a material change with a near-term deadline. Penalise overlap with
+> the last 3 posts. Boost anything matching the brief's "what converts"; drop anything in
+> "what doesn't convert". For any time-sensitive claim, WebSearch with today's date and drop
+> it if the event is over. Return exactly the format below.
 
 ```
 SOURCE TRIAGE
 KEPT (N): source | title | reason
 DROPPED (N): source | title | reason
-
 RANKED TOPICS (best first):
-1. [BREAKING only if a real change in the last 48h] topic
-   Why now / evidence · Sources: URLs · Slug: kebab-case · Angle: one sentence
-...
-VERDICT: GO with topics 1–N | FALLBACK — nothing strong enough today
+1. topic · why now/evidence · sources · slug · angle (one sentence)
+VERDICT: GO with topics 1–N | FALLBACK
 ```
 
-Ranking rules to give it:
-- Evergreen, situation-specific angles beat news rewrites ~3:1. News earns a slot only when
-  a material change has a near-term deadline for the reader.
-- Penalise topics that overlap *thematically* with the last 3 posts, not just by slug.
-- Score up anything in the brief's "what converts"; drop anything in "what doesn't convert",
-  however newsworthy.
-- **Freshness audit:** any time-sensitive claim gets a WebSearch with today's date. If the
-  event is over, change the angle or drop it.
+No subagent tool available? Do the review yourself in a separate pass with the same brief.
+Be harsher than feels natural.
 
-On FALLBACK: take the next item from the brief's **refresh queue** (a retitle/expansion counts
-as a post), then the Step 1 buckets. Only write an evergreen post if nothing else is left.
-Writing 0 is fine.
+**On FALLBACK:** next item in the brief's refresh queue → §3 buckets → an evergreen post on a
+converting situation from the brief. If none of these are good, write 0 and say why.
 
-## Step 4 — Write (max 3 per run)
+## 6. Write (cap: 3 posts or fixes per run)
 
-For each topic, in this order. Full rules in `references/writing-rules.md`:
+Full rules in `references/writing-rules.md`. Checklist per post:
 
-1. **Search the main query and read the top 3–5 results.** Note what they all cover (you must too) and what
-   they miss or have let go stale (your angle). If you can't beat page 1 on specificity or
-   freshness, pick a sharper long-tail angle instead.
-2. **Pick the format the query wants**: how-to, checklist, explainer, comparison,
-   timeline, status decoder.
-3. **Title** with the frustration-then-query rule. Title tag ≤ 60–65 chars, hook first.
-4. **First paragraph answers the title's question** in ~40 words. Every H2 opens with its own
-   direct answer, then explains. This is what gets you cited by AI Overviews/ChatGPT.
-5. 5–7 H2s, real specifics (figures, deadlines, article numbers, document names), FAQ block
-   of 4–5 standalone answers + FAQPage JSON-LD, 8–12 min read.
-6. 1–2 short verbatim quotes (<40 words) from the real sources, linked. Never invent a quote.
-7. **Internal links:** one up to the topic's pillar page, 2–3 across to related posts, all slugs
-   verified to exist. Don't compete with your own pillar: write a long-tail angle that links to it.
-8. **CTA inside the post** at the moment the reader realises they need help, not only at the
-   bottom. Sell the service inside situation posts; standalone "hire a lawyer/expert"
-   posts have almost no search demand.
-9. Compliance pass (regulated niches): no guarantees, no individual advice, sourced
-   timelines, disclaimer present.
+- [ ] Searched the main query and read the top 3–5 results: what they all cover, what they miss.
+      If you can't beat page 1, pick a narrower angle.
+- [ ] Format matches the search intent (how-to, checklist, status decoder, explainer, comparison).
+- [ ] Title: frustration first, then the query as people type it. Title tag ≤ 65 chars.
+- [ ] ~40-word direct answer right under the H1; every H2 opens with its answer.
+- [ ] 5–7 H2s with real specifics; FAQ (4–5 standalone answers) + FAQPage JSON-LD.
+- [ ] 1–2 short real quotes (<40 words) with links. Never invent one.
+- [ ] Date check: anything with a deadline was confirmed against today's date.
+- [ ] Links: up to the pillar page, across to 2–3 related posts. Every slug verified to exist.
+- [ ] CTA to the lead form at the point where the reader realises they need help, plus at the end.
+- [ ] Compliance limits from the config respected (no guarantees, no individual advice, disclaimer).
 
-**Match the repo's existing post pattern exactly.** Open a recent post and copy its imports,
-metadata shape, JSON-LD, related-posts wiring. If posts are registered in an
-index/manifest, register the new one too, or it won't show up.
+## 7. Publish
 
-## Step 5 — Publish safely
+**Site is a code repo** (Next.js, Astro, Hugo, …):
+1. Open a recent post and copy its exact pattern (imports, metadata, JSON-LD, related posts).
+   If posts are registered in an index/manifest, register the new one, or it won't show up.
+2. Run the repo's manifest/sitemap script if it has one, then the build. Fix any failures.
+3. Stage only your files, guard against deletions, commit:
+   ```bash
+   git add <your files>
+   git diff --cached --diff-filter=D --quiet || { echo "ABORT: staged deletions"; git reset; exit 1; }
+   git commit -m "blog: <topics>"
+   ```
+4. Push only if the config says `auto_push: yes`. If the host bills per build (Vercel,
+   Netlify), a scheduled job pushes at most once a day.
 
-```bash
-<run the repo's manifest/sitemap script if it has one>
-npm run build   # or the repo's equivalent: a broken post must not reach main
-git add <only the files you created/changed>
-# Guard: this job only adds/edits. Abort if anything would be deleted.
-git diff --cached --diff-filter=D --quiet || { echo "ABORT: staged deletions"; git diff --cached --name-only --diff-filter=D; git reset; exit 1; }
-git commit -m "blog: <topics>"
-```
+**Site is a CMS** (WordPress, Webflow, Ghost, Shopify, …):
+- If the config gives API access, publish as a **draft**, never live, and return the draft link.
+- Otherwise write each post to `drafts/YYYY-MM-DD-<slug>.md` with the title tag, meta description,
+  slug, category, the body (headings, links), the FAQ and its JSON-LD in a code block, so the
+  user can paste it in.
 
-Push only if the user wants publishing to be automatic. **If the site builds on Vercel/Netlify,
-each push is a paid build: if this runs on a schedule, commit each run and push at most once a day.**
+## 8. Log and report
 
-## Step 6 — Log and report
+Append one line per item to `data/blog-log.md` (create it if missing):
+`YYYY-MM-DD | new/refresh/retitle | slug | target query | before: pos X, CTR Y% (retitles only)`
 
-Append to `data/blog-log.md`: date, slug, title, target query, type (new/refresh/retitle),
-and for retitles the page's position/CTR before the change. Then check retitles 2–4 weeks
-later: if one fell more than 2 positions on flat impressions, revert that title.
+If the brief or log contains a retitle 2–4 weeks old and you have fresh GSC data: compare positions.
+If a page fell more than 2 positions on flat impressions, propose reverting its title.
 
-Report: posts published (title + URL), what was refreshed, topics dropped and why, and
-any data you didn't have.
+Final report to the user:
+- Published/drafted: title + URL or file path
+- Refreshed/retitled: page + what changed
+- Dropped topics and why (one line each)
+- Missing data (no GSC export, research thin, etc.)
+- **Health check (established sites):** if the log shows post count rising for 2 months while
+  blog clicks stay flat or fall, recommend pausing new posts in favour of refreshing and merging.
+  On the original site clicks fell 357 → 206 in two months while posts kept growing.
 
-## When to stop publishing
+## Running unattended
 
-Watch blog clicks per 28 days against post count. If the post count keeps rising while
-clicks stay flat or fall for two months, stop writing new posts and spend the time on
-retitles, refreshes and merging overlapping posts. On the reference site, clicks fell
-357 → 206 in two months while posts kept growing; another site went from 72 to 128 posts
-while impressions fell from 29k to 9.5k. More near-duplicate pages dilute the site.
+Same flow with no questions. If config or brief is missing, stop and report; don't guess setup.
+Skip if `git log --since=00:00 -- <posts dir>` shows a post committed today, unless forced.
+Never push more than once a day to a host that bills per build.

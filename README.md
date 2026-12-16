@@ -21,15 +21,28 @@ It asks a few questions (niche, target reader, sources, compliance limits) and w
 - "here's my Search Console export, what should I fix?": runs `scripts/gsc_buckets.py`
 - "build the content brief": the monthly leads + search analysis
 
+Works on code-repo sites (posts committed as files) and CMS sites like WordPress or
+Webflow (posts saved as drafts for you to paste or publish).
+
+## What you can ignore at first
+
+- **New site (under ~3 months of Search Console data):** skip the Search Console step,
+  `gsc_buckets.py` and the monthly analysis. Fill in the content brief by hand instead.
+- **Not a legal/medical/financial niche:** skip the "Regulated niches" rules.
+- **Not running it on a schedule:** ignore the once-a-day push limits.
+
+The skill checks the site's maturity during setup and skips these steps itself.
+
 ## What's inside
 
 | File | What it is |
 |---|---|
-| `SKILL.md` | The daily workflow |
+| `SKILL.md` | The workflow, with a router for each kind of request |
 | `references/writing-rules.md` | Title rule, structure, writing for AI answers, compliance for regulated niches |
 | `references/research-sources.md` | Search queries for Reddit, news, official sources |
 | `references/monthly-analysis.md` | How to turn leads + analytics + GSC into the brief |
 | `references/content-brief-template.md` | The brief the daily loop follows |
+| `references/blog-config-template.md` | Per-site settings the skill fills in on first run |
 | `scripts/gsc_buckets.py` | GSC CSV export → retitle / refresh / new-post buckets (no dependencies) |
 
 ## Lessons it's built on
