@@ -75,17 +75,8 @@ From the reference site's lead data:
 - **Date check:** before writing anything with a deadline, a pending decision or "by [date]",
   search with today's date. If it's already happened, change the angle or drop it.
 
-## Regulated niches (legal, immigration, medical, financial)
+## Regulated niches
 
-If the site isn't a licensed professional, it must not read like one:
-- Say clearly the content is general information, not advice; keep a visible disclaimer
-  site-wide, e.g.: *"This page shares general information. It is not a law firm and does not
-  provide legal advice. For advice on your specific case, consult a qualified lawyer."*
-- Don't answer individual questions (whether someone qualifies, which route to take, what to submit).
-  The answer is "get advice from a qualified professional", which is where the referral comes in.
-- No guarantees or outcome claims ("we'll get you approved", "you will win", "best route for you").
-- Be careful with timelines: say where a figure comes from and that it varies.
-- Nothing that makes the site look like an official/government source.
-- Lead forms/quizzes give no verdict ("you qualify"); everyone gets the same "we'll review it" confirmation.
-- If you receive referral fees, say so on the site.
-- Have the partner professional review positioning copy before launch.
+If the site is legal, immigration, medical or financial, also apply the `regulated-niche-copy`
+skill (or its rules, if it isn't installed: general information only, no guarantees, no
+individual advice, sourced timelines, visible disclaimer).

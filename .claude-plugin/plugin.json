@@ -1,0 +1,8 @@
+{
+  "name": "lead-gen-blog",
+  "version": "1.0.0",
+  "description": "Blog skills for lead-generation sites: topic research, post writing, Search Console fixes, content brief, regulated-niche copy, and a full daily process that chains them.",
+  "author": { "name": "hexgeta" },
+  "repository": "https://github.com/hexgeta/lead-gen-blog-skill",
+  "license": "MIT"
+}

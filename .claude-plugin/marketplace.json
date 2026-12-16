@@ -1,0 +1,11 @@
+{
+  "name": "lead-gen-blog",
+  "owner": { "name": "hexgeta" },
+  "plugins": [
+    {
+      "name": "lead-gen-blog",
+      "source": "./",
+      "description": "Blog skills for lead-generation sites: research, writing, Search Console fixes, content brief, compliance."
+    }
+  ]
+}

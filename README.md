@@ -1,49 +1,51 @@
-# lead-gen-blog: a Claude Code skill
+# lead-gen-blog: Claude Code skills for lead-gen blogs
 
-The blog process behind a Portuguese immigration-help site, written up as a Claude Code skill
-so it can be reused on other lead-generation sites. It researches topics from Reddit, news and
-official sources, has an independent reviewer rank them, checks Search Console, and
-writes posts that rank, get cited by AI answers and turn readers into enquiries. It also
-includes the monthly analysis that decides *what* to write.
+The blog process behind a Portuguese immigration-help site, split into six Claude Code skills
+you can use together or one at a time on any lead-generation site.
+
+| Skill | Use it for | Works alone? |
+|---|---|---|
+| `lead-gen-blog` | Site setup + the full daily run (chains the others) | Needs the others |
+| `blog-topic-research` | "What should I write about?": Reddit, news, official sources → independent review → ranked topics | Yes |
+| `blog-post-writer` | Write or refresh one post that ranks, gets cited by AI answers and converts; publish as a commit or CMS draft | Yes |
+| `search-console-fixes` | GSC export → pages to retitle / expand. The cheapest SEO wins | Yes (needs ~3 months of data) |
+| `content-brief` | Monthly: leads + analytics + GSC → what converts, what to stop, refresh queue | Yes |
+| `regulated-niche-copy` | Compliance check for legal/immigration/medical/finance copy (posts, landing pages, forms, ads) | Yes |
+
+Each skill's `SKILL.md` starts with what it needs, what it produces and what to do if an input
+is missing, so any Claude session can pick it up cold. Skills share two files in the site repo
+when they exist: `docs/blog-config.md` (site settings, created by `lead-gen-blog` setup) and
+`docs/content-brief.md` (created by `content-brief`). Without them, each skill asks only for the
+few things it needs.
 
 ## Install
 
-```bash
-git clone https://github.com/hexgeta/lead-gen-blog-skill ~/.claude/skills/lead-gen-blog
+**Everything, as a plugin** (inside Claude Code):
+```
+/plugin marketplace add hexgeta/lead-gen-blog-skill
+/plugin install lead-gen-blog@lead-gen-blog
 ```
 
-Then open Claude Code in your site's repo and say: **"set up the lead-gen blog skill for this site"**.
-It asks a few questions (niche, target reader, sources, compliance limits) and writes
-`docs/blog-config.md`. After that:
+**Only the skills you want** (copy the folders):
+```bash
+git clone https://github.com/hexgeta/lead-gen-blog-skill /tmp/lgb
+cp -r /tmp/lgb/skills/search-console-fixes ~/.claude/skills/      # repeat per skill
+```
+Use `.claude/skills/` inside a site repo instead of `~/.claude/skills/` to scope a skill to that site.
 
-- "write today's blog posts": research → review → 0–3 posts
-- "what should I write about?": research and ranking only
-- "here's my Search Console export, what should I fix?": runs `scripts/gsc_buckets.py`
-- "build the content brief": the monthly leads + search analysis
+## Start
 
-Works on code-repo sites (posts committed as files) and CMS sites like WordPress or
-Webflow (posts saved as drafts for you to paste or publish).
+In the site's repo: **"set up the lead-gen blog skill for this site"**. It asks a few questions and
+writes `docs/blog-config.md`. Then:
+- "write today's blog posts" → full run, 0–3 posts
+- "what should I write about?" / "write a post about X" / "here's my Search Console export" /
+  "build the content brief" / "check this page is compliant" → the single skill
 
-## What you can ignore at first
+Works on code-repo sites (posts committed as files) and CMS sites like WordPress or Webflow
+(posts saved as drafts).
 
-- **New site (under ~3 months of Search Console data):** skip the Search Console step,
-  `gsc_buckets.py` and the monthly analysis. Fill in the content brief by hand instead.
-- **Not a legal/medical/financial niche:** skip the "Regulated niches" rules.
-- **Not running it on a schedule:** ignore the once-a-day push limits.
-
-The skill checks the site's maturity during setup and skips these steps itself.
-
-## What's inside
-
-| File | What it is |
-|---|---|
-| `SKILL.md` | The workflow, with a router for each kind of request |
-| `references/writing-rules.md` | Title rule, structure, writing for AI answers, compliance for regulated niches |
-| `references/research-sources.md` | Search queries for Reddit, news, official sources |
-| `references/monthly-analysis.md` | How to turn leads + analytics + GSC into the brief |
-| `references/content-brief-template.md` | The brief the daily loop follows |
-| `references/blog-config-template.md` | Per-site settings the skill fills in on first run |
-| `scripts/gsc_buckets.py` | GSC CSV export → retitle / refresh / new-post buckets (no dependencies) |
+**New site?** Skip `search-console-fixes` and the data half of `content-brief` until you have
+~3 months of search data; setup records this and the full run skips them itself.
 
 ## Lessons it's built on
 
@@ -60,5 +62,5 @@ The skill checks the site's maturity during setup and skips these steps itself.
 
 ## Running it on a schedule
 
-It works unattended (`claude -p "run the lead-gen-blog skill"` from cron), but if the site
+It works unattended (`claude -p "run the lead-gen-blog daily run"` from cron), but if the site
 builds on Vercel/Netlify, push at most once a day; every push is a paid build.
