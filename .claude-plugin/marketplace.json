@@ -1,6 +1,11 @@
 {
   "name": "lead-gen-blog",
-  "owner": { "name": "hexgeta" },
+  "owner": {
+    "name": "hexgeta"
+  },
+  "metadata": {
+    "description": "Claude Code skills for running a lead-generation blog."
+  },
   "plugins": [
     {
       "name": "lead-gen-blog",
